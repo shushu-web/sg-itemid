@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <title>ソラグラ アイテムIDジェネレーター</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 40px;
+            color: #333;
+        }
+
+        h2 {
+            text-align: center;
+            color: #000;
+            margin-bottom: 30px;
+        }
+
+        p {
+            text-align: center;
+        }
+
+        .form-group {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #000;
+        }
+
+        select,
+        input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            display: inline-block;
+            padding: 10px 20px;
+            margin-top: 10px;
+            font-size: 16px;
+            background-color: #0078D4;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #005ea2;
+        }
+
+        #loading {
+            display: none;
+            color: #0078D4;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        #result {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #0078D4;
+        }
+    </style>
+</head>
+
+<body>
+    <p>
+        <img src="./logo.png" alt="" width="100" height="100">
+    </p>
+    <h2>アイテムIDジェネレーター</h2>
+
+    <div class="form-group">
+        <label>店舗名:</label>
+        <select id="store">
+            <option value="">選択してください</option>
+            <option value="mechanic">メカニック(共通)</option>
+            <option value="eight">Eightメカニック</option>
+            <option value="hayes">Hayesメカニック</option>
+            <option value="noirblanc">Noir Blanc</option>
+            <option value="zodiac">ZODIAC</option>
+            <option value="teardrop">ティアドロップ</option>
+            <option value="grandsky">グランドスカイ</option>
+            <option value="setsugetsuka">雪月華</option>
+            <option value="shoryu">翔龍</option>
+            <option value="himensore">はーい！めんそ～れ</option>
+            <option value="chatnoir">シャノワール</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>ジャンル:</label>
+        <select id="genre">
+            <option value="">選択してください</option>
+            <option value="food">飲食アイテム</option>
+            <option value="coupon">割引券・クーポン</option>
+            <option value="ticket">入場券・抽選券など</option>
+            <option value="reward">ポイント交換などの景品</option>
+            <option value="special">店独自の特典アイテム</option>
+            <option value="other">その他</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>アイテム名 (日本語で入力後、変換ボタンを押してください):</label>
+        <input type="text" id="name" placeholder="例: サンドイッチ">
+        <button id="translateBtn">英語に変換</button>
+        <p>※翻訳時にソラグラのシステムに合わせて、形式を調整しています。翻訳はこの機能に任せてください。</p>
+        <div id="loading">翻訳中...</div>
+    </div>
+
+    <div class="form-group">
+        <button id="generateBtn">ID生成</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        const loadingText = document.getElementById("loading");
+
+        // 許可される文字だけ残すフィルタ関数
+        function cleanString(str) {
+            return str.toLowerCase()
+                .replace(/\s+/g, "_")   // スペースをアンダーバーに
+                .replace(/[^a-z0-9_-]/g, ""); // 英数字・_・- 以外は削除
+        }
+
+        // 翻訳APIを叩いて英語に変換
+        document.getElementById("translateBtn").addEventListener("click", async function () {
+            const nameField = document.getElementById("name");
+            const originalText = nameField.value.trim();
+            if (!originalText) {
+                alert("日本語のアイテム名を入力してください");
+                return;
+            }
+
+            loadingText.style.display = "block";
+
+            try {
+                const url = `https://script.google.com/macros/s/AKfycbw4gCD_YgqpuJzQ4tXL5nNNCTV4mdEBTBcHvtZNinM60K4IVCFv9EfHH1ZbytU6xXEx/exec?text=${encodeURIComponent(originalText)}&source=ja&target=en`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (data.code === 200 && data.text) {
+                    let eng = cleanString(data.text);
+                    nameField.value = eng;
+                } else {
+                    alert("翻訳に失敗しました");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("翻訳APIの呼び出しでエラーが発生しました");
+            } finally {
+                loadingText.style.display = "none";
+            }
+        });
+
+        // ID生成
+        document.getElementById("generateBtn").addEventListener("click", function () {
+            const store = document.getElementById("store").value;
+            const genre = document.getElementById("genre").value;
+            const name = document.getElementById("name").value.trim();
+
+            if (!name) {
+                alert("アイテム名を入力してください");
+                return;
+            }
+
+            const id = `${store}_${genre}_${name}`;
+            document.getElementById("result").innerText = `生成されたID: ${id}`;
+        });
+    </script>
+</body>
+
+</html>
